@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f6f6" />
+    <title>Kapil Gopinathan | Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=ABeeZee&family=Inter:wght@100;400;500;600;700;800;900&family=Smooch&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="#top" data-label="KG" aria-label="Kapil Gopinathan portfolio home">KG</a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="work.html" data-label="Work">Work</a>
+        <a href="#about" data-label="About">About</a>
+        <a href="#blog" data-label="Blog">Blog</a>
+        <a href="#contact" data-label="Contact">Contact</a>
+      </nav>
+
+      <a class="booking-link" href="#contact">
+        <span data-label="BOOK A CALL">BOOK A CALL</span>
+        <span class="booking-arrow" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </span>
+      </a>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">
+          <span class="hero-copy__thin">I LIKE TO</span>
+          <span class="hero-copy__bold">MOVE IT</span>
+        </h1>
+      </div>
+
+      <img
+        class="hero-character"
+        src="assets/character-a.png"
+        data-hover-src="assets/character-b.png"
+        alt="Illustrated character representing Kapil Gopinathan"
+      />
+
+      <aside class="brand-session" aria-label="Brands I have associated with">
+        <p>BRANDS I HAVE ASSOCIATED WITH</p>
+        <img
+          class="brand-session__image"
+          src="assets/brandsets/bw/brandset_bw_01.png"
+          data-set="1"
+          alt="Associated brand partners"
+        />
+      </aside>
+
+      <nav class="social-links" aria-label="Social media">
+        <a href="#instagram" aria-label="Instagram profile">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.8" />
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+            <circle cx="17.7" cy="6.5" r="1" fill="currentColor" />
+          </svg>
+        </a>
+        <a href="#behance" aria-label="Behance profile">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3.5 5h6.15c2.35 0 3.85 1.25 3.85 3.35 0 1.55-.82 2.58-2.1 3.05 1.65.45 2.7 1.62 2.7 3.55 0 2.4-1.75 4.05-4.55 4.05H3.5V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M3.5 11.2h6.05M16 7h4.5M16.2 12.6c.35-1.75 1.55-2.7 3.35-2.7 2.05 0 3.25 1.35 3.25 3.65v.65h-6.6M16.2 14.2c.15 1.55 1.25 2.5 3.1 2.5 1.25 0 2.15-.42 2.85-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <a href="#dribbble" aria-label="Dribbble profile">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+            <path d="M7 4.5c4.2 3.7 7.3 8.5 9.2 14.4M3.3 9.2c5.8.2 11.5-1.3 15.7-4M5.2 18.7c3.1-4 8.6-6.4 15.3-5.3" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </a>
+      </nav>
+      </section>
+
+      <section class="work-section" id="work" aria-labelledby="work-title">
+        <div class="deck-heading">
+          <p class="section-label">SELECTED PROJECTS / 2020 — 2026</p>
+          <p class="project-count" aria-live="polite" aria-atomic="true">01 <span>/ 07</span></p>
+        </div>
+
+        <div class="project-deck" id="project-deck" aria-label="Selected projects" tabindex="0"></div>
+
+        <div class="work-footer">
+          <div class="work-title-group">
+            <h2 id="work-title">Selected <span>work.</span></h2>
+            <p class="section-label">2020 — 2026 / PRODUCT + EXPERIMENTS</p>
+            <a class="work-all-link" href="work.html">
+              VIEW ALL WORK
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 15 15 5M6 5h9v9" stroke="currentColor" stroke-width="1.7" />
+              </svg>
+            </a>
+          </div>
+          <div class="deck-controls" aria-label="Project carousel controls">
+            <div class="deck-buttons">
+              <button class="circle-button" type="button" data-project-step="-1" aria-label="Previous project">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 7 7m-7-7 7-7" stroke="currentColor" stroke-width="1.7" /></svg>
+              </button>
+              <button class="circle-button" type="button" data-project-step="1" aria-label="Next project">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m0 0-7-7m7 7-7 7" stroke="currentColor" stroke-width="1.7" /></svg>
+              </button>
+              <button class="circle-button" type="button" data-project-open aria-label="View selected project">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="1.7" /></svg>
+              </button>
+            </div>
+            <p class="section-label">DRAG / SWIPE / ARROWS</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="statement-strip" aria-label="Creative statement">
+        <div class="statement-track" aria-hidden="true">
+          <span>DESIGN IS A STORY IN MOTION <i>✳</i> PRODUCT THINKING <i>✳</i> HUMAN EXPERIENCES <i>✳</i> FRAME BY FRAME <i>✳</i></span>
+          <span>DESIGN IS A STORY IN MOTION <i>✳</i> PRODUCT THINKING <i>✳</i> HUMAN EXPERIENCES <i>✳</i> FRAME BY FRAME <i>✳</i></span>
+        </div>
+      </section>
+
+      <section class="about-section page-section" id="about" aria-labelledby="about-title">
+        <p class="section-label">01 / A LITTLE ABOUT ME</p>
+        <div class="about-content">
+          <h2 id="about-title">Curious by<br />design.<br />Restless by<br />nature.</h2>
+          <div class="about-copy">
+            <p>I’m Kapil, a multidisciplinary designer working across digital products, motion, stop-motion, creative coding, and mentorship.</p>
+            <p>I like bringing clarity to complex ideas, then giving them a human shape through thoughtful interactions and stories in motion. This space is a growing collection of work, experiments, and things made frame by frame.</p>
+            <ul class="skill-list" aria-label="Areas of practice">
+              <li>Product &amp; UX</li>
+              <li>Motion Design</li>
+              <li>Stop-motion</li>
+              <li>Creative Coding</li>
+              <li>Mentoring</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="blog-section page-section" id="blog" aria-labelledby="blog-title">
+        <div class="blog-heading">
+          <p class="section-label">NOTES / PROCESS / PLAY</p>
+          <h2 id="blog-title">Things in<br />progress.</h2>
+        </div>
+        <div class="blog-placeholder">
+          <span class="blog-index">01</span>
+          <p>Thoughts, experiments, and behind-the-scenes notes will find a home here.</p>
+          <span class="blog-status">WRITING SOON</span>
+        </div>
+      </section>
+
+      <footer class="contact-section" id="contact" aria-labelledby="contact-title">
+        <p class="section-label">HAVE SOMETHING INTERESTING IN MIND?</p>
+        <a class="contact-link" href="mailto:hello@example.com" aria-label="Email Kapil Gopinathan">
+          <h2 id="contact-title">Let’s make<br />it move.</h2>
+          <span class="contact-arrow" aria-hidden="true">↗</span>
+        </a>
+        <div class="contact-bottom">
+          <a href="mailto:hello@example.com">HELLO@EXAMPLE.COM</a>
+          <span>© 2026 KAPIL GOPINATHAN</span>
+          <a href="#top">BACK TO TOP ↑</a>
+        </div>
+      </footer>
+    </main>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
