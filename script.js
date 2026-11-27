@@ -1,8 +1,9 @@
 const hero = document.querySelector(".hero");
+const heroCharacter = document.querySelector(".hero-character");
+const heroCopy = document.querySelector(".hero-copy");
 const supportsMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const heroCharacter = document.querySelector(".hero-character");
 const brandSession = document.querySelector(".brand-session");
 const brandImage = document.querySelector(".brand-session__image");
 
@@ -16,7 +17,7 @@ if (brandSession && brandImage) {
     return `assets/brandsets/${mode}/brandset_${mode}_${setNumber}.png`;
   };
 
-  [...brandSets].forEach((setNumber) => {
+  brandSets.forEach((setNumber) => {
     ["bw", "clr"].forEach((mode) => {
       const setName = String(setNumber).padStart(2, "0");
       const preload = new Image();
@@ -34,7 +35,6 @@ if (brandSession && brandImage) {
     }
 
     brandImage.classList.add("is-glitching");
-
     window.setTimeout(() => {
       brandImage.src = nextSource;
       brandImage.dataset.set = String(brandSets[brandSetIndex]);
@@ -51,103 +51,186 @@ if (brandSession && brandImage) {
     brandSetIndex = (brandSetIndex + 1) % brandSets.length;
     updateBrandSet(true);
   }, 3000);
+}
 
-  const alignBrandSession = () => {
-    if (window.innerWidth <= 760) {
-      brandSession.style.removeProperty("left");
-      brandSession.style.removeProperty("bottom");
+const frameCount = 40;
+const framePath = (direction, index) => {
+  if (direction === "left-turn") {
+    if (index === 30) return "assets/character/left-turn/L_00029 2.png";
+    if (index >= 31) {
+      const frameNumber = String(index).padStart(5, "0");
+      return `assets/character/left-turn/L_${frameNumber} 1.png`;
+    }
+    const frameNumber = String(index).padStart(5, "0");
+    return `assets/character/left-turn/L_${frameNumber} 1.png`;
+  }
+
+  if (index <= 2) {
+    const variant = index + 1;
+    return `assets/character/right-turn/R_00001 ${variant}.png`;
+  }
+  if (index >= 3 && index <= 32) {
+    const frameNumber = String(index).padStart(5, "0");
+    return `assets/character/right-turn/R_000${String(index).padStart(2, "0")} 1.png`;
+  }
+  if (index === 33) return "assets/character/right-turn/R_00033 1.png";
+  if (index === 34) return "assets/character/right-turn/R_00035 1.png";
+  if (index === 35) return "assets/character/right-turn/R_00035 2.png";
+
+  const frameNumber = String(index).padStart(5, "0");
+  return `assets/character/right-turn/R_${frameNumber} 1.png`;
+};
+
+const factualLeftVariants = [
+  2, 4, 2, 4, 5, 2, 2, 2, 4, 2,
+  5, 2, 2, 4, 2, 5, 2, 2, 4, 2,
+  5, 2, 2, 4, 5, 2, 2, 4, 2, 6,
+  1, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+];
+const factualLeftFrames = factualLeftVariants.map((variant, index) => {
+  const frameNumber = String(index).padStart(5, "0");
+  return `assets/Factual Character/ed L/L_${frameNumber} ${variant}.png`;
+});
+const factualRightSourceFrames = [
+  [1, 2], [3, 2], [4, 2], [8, 2], [10, 2], [13, 2], [15, 2], [18, 2],
+  [20, 2], [23, 2], [24, 2], [27, 2], [29, 3], [33, 3], [34, 3], [37, 3], [39, 3],
+].map(([index, variant]) => {
+  const frameNumber = String(index).padStart(5, "0");
+  return {
+    index,
+    source: `assets/Factual Character/ed R/L_${frameNumber} ${variant}.png`,
+  };
+});
+const factualRightFrames = Array.from({ length: frameCount }, (_, index) => {
+  const nearestFrame = factualRightSourceFrames.reduce((nearest, candidate) => (
+    Math.abs(candidate.index - index) < Math.abs(nearest.index - index) ? candidate : nearest
+ ));
+  return nearestFrame.source;
+});
+
+const characterSets = {
+  factual: {
+    neutral: "assets/Factual Character/neutral_eid.png",
+    frames: {
+      left: factualLeftFrames,
+      right: factualRightFrames,
+    },
+  },
+  creative: {
+    neutral: "assets/character/neutral.png?v=20261125",
+    frames: {
+      left: Array.from({ length: frameCount }, (_, index) => framePath("left-turn", index)),
+      right: Array.from({ length: frameCount }, (_, index) => framePath("right-turn", index)),
+    },
+  },
+};
+
+let lastSource = heroCharacter?.getAttribute("src") ?? null;
+const showFrame = (source) => {
+  if (!heroCharacter || source === lastSource) return;
+  heroCharacter.src = source;
+  heroCharacter.dataset.character = source.startsWith("assets/Factual Character/") ? "factual" : "creative";
+  lastSource = source;
+};
+
+const modeControl = document.querySelector(".mode-control");
+const modeButtons = modeControl ? Array.from(modeControl.querySelectorAll("[data-mode-option]")) : [];
+const modeIcon = modeControl?.querySelector(".brain-option img");
+const modeIndicator = modeControl?.querySelector(".mode-indicator");
+const modeAssets = {
+  factual: { icon: "assets/ui/brain-factual.svg", indicator: "assets/ui/indicator-factual.svg" },
+  neutral: { icon: "assets/ui/brain-neutral.svg", indicator: "assets/ui/indicator-neutral.svg" },
+  creative: { icon: "assets/ui/brain-creative.svg", indicator: "assets/ui/indicator-creative.svg" },
+};
+
+const selectMode = (mode) => {
+  const assets = modeAssets[mode];
+  if (!modeControl || !assets || !modeIcon || !modeIndicator) return;
+
+  document.documentElement.dataset.mode = mode;
+  modeControl.dataset.mode = mode;
+  modeControl.dataset.indicatorMode = mode;
+  modeIcon.src = assets.icon;
+  modeIndicator.src = assets.indicator;
+  showFrame(mode === "neutral" ? characterSets.factual.neutral : characterSets[mode].neutral);
+  modeButtons.forEach((button) => {
+    const isSelected = button.dataset.modeOption === mode;
+    button.setAttribute("aria-checked", String(isSelected));
+    button.tabIndex = isSelected ? 0 : -1;
+  });
+
+  brandSession?.dispatchEvent(new CustomEvent("characterhoverchange", {
+    detail: { hovered: mode !== "neutral" },
+  }));
+};
+
+modeButtons.forEach((button) => {
+  button.addEventListener("click", () => selectMode(button.dataset.modeOption));
+  button.addEventListener("keydown", (event) => {
+    const currentIndex = modeButtons.indexOf(button);
+    let nextIndex;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (currentIndex + 1) % modeButtons.length;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (currentIndex - 1 + modeButtons.length) % modeButtons.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = modeButtons.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextButton = modeButtons[nextIndex];
+    selectMode(nextButton.dataset.modeOption);
+    nextButton.focus();
+  });
+});
+
+Object.values(characterSets)
+  .flatMap(({ neutral, frames }) => [neutral, ...Object.values(frames).flat()])
+  .forEach((source) => {
+    const image = new Image();
+    image.src = source;
+  });
+
+if (hero && heroCharacter && supportsMouse) {
+  hero.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+
+    const bounds = hero.getBoundingClientRect();
+    const horizontalPosition = (event.clientX - bounds.left) / bounds.width;
+    const selectedMode = modeControl?.dataset.mode ?? "neutral";
+    const selectedCharacter = selectedMode === "neutral" ? characterSets.factual : characterSets[selectedMode];
+
+    if (horizontalPosition === 0.5) {
+      showFrame(selectedCharacter.neutral);
       return;
     }
 
-    const heroRect = hero?.getBoundingClientRect();
-    const titleRect = document.querySelector(".hero-copy__bold")?.getBoundingClientRect();
-    const socialRect = document.querySelector(".social-links")?.getBoundingClientRect();
-
-    if (!heroRect || !titleRect || !socialRect) return;
-
-    brandSession.style.left = `${Math.max(24, titleRect.left - heroRect.left)}px`;
-    brandSession.style.bottom = `${Math.max(0, heroRect.bottom - socialRect.bottom)}px`;
-  };
-
-  window.addEventListener("resize", alignBrandSession);
-  window.requestAnimationFrame(() => {
-    alignBrandSession();
-    window.setTimeout(alignBrandSession, 500);
-  });
-}
-
-if (heroCharacter && supportsMouse) {
-  const defaultCharacterSrc = heroCharacter.src;
-  const hoverCharacterSrc = heroCharacter.dataset.hoverSrc;
-  const preloadedCharacter = new Image();
-
-  preloadedCharacter.src = hoverCharacterSrc;
-
-  heroCharacter.addEventListener("pointerenter", () => {
-    heroCharacter.src = hoverCharacterSrc;
-    hero?.classList.add("is-character-hovered");
-    brandSession?.dispatchEvent(new CustomEvent("characterhoverchange", {
-      detail: { hovered: true },
-    }));
+    const direction = horizontalPosition < 0.5 ? "left" : "right";
+    const activeCharacter = selectedMode === "neutral"
+      ? characterSets[direction === "left" ? "factual" : "creative"]
+      : selectedCharacter;
+    const distanceFromCenter = Math.min(1, Math.abs(horizontalPosition - 0.5) * 2);
+    const frameIndex = Math.round(distanceFromCenter * (frameCount - 1));
+    showFrame(frameIndex === 0 ? activeCharacter.neutral : activeCharacter.frames[direction][frameIndex]);
   });
 
-  heroCharacter.addEventListener("pointerleave", () => {
-    heroCharacter.src = defaultCharacterSrc;
-    hero?.classList.remove("is-character-hovered");
-    brandSession?.dispatchEvent(new CustomEvent("characterhoverchange", {
-      detail: { hovered: false },
-    }));
+  hero.addEventListener("pointerleave", () => {
+    const selectedMode = modeControl?.dataset.mode ?? "neutral";
+    showFrame(selectedMode === "neutral" ? characterSets.factual.neutral : characterSets[selectedMode].neutral);
   });
-}
-
-if (hero && supportsMouse) {
-  let animationFrame = 0;
-  let currentX = 0;
-  let currentY = 0;
-  let targetX = 0;
-  let targetY = 0;
-
-  const animate = () => {
-    currentX += (targetX - currentX) * 0.12;
-    currentY += (targetY - currentY) * 0.12;
-    const motionScale = reducedMotionPreference.matches ? 0.35 : 1;
-
-    hero.style.setProperty("--character-x", `${currentX * 18 * motionScale}px`);
-    hero.style.setProperty("--character-y", `${currentY * 12 * motionScale}px`);
-    hero.style.setProperty("--character-rotate-x", `${currentY * -3.2 * motionScale}deg`);
-    hero.style.setProperty("--character-rotate-y", `${currentX * 4.2 * motionScale}deg`);
-    hero.style.setProperty("--title-thin-x", `${currentX * -7 * motionScale}px`);
-    hero.style.setProperty("--title-thin-y", `${currentY * -4 * motionScale}px`);
-    hero.style.setProperty("--title-bold-x", `${currentX * -14 * motionScale}px`);
-    hero.style.setProperty("--title-bold-y", `${currentY * -8 * motionScale}px`);
-
-    if (Math.abs(targetX - currentX) > 0.01 || Math.abs(targetY - currentY) > 0.01) {
-      animationFrame = window.requestAnimationFrame(animate);
-    } else {
-      animationFrame = 0;
-    }
-  };
-
-  const moveTo = (x, y) => {
-    targetX = x;
-    targetY = y;
-
-    if (!animationFrame) {
-      animationFrame = window.requestAnimationFrame(animate);
-    }
-  };
 
   hero.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
 
     const bounds = hero.getBoundingClientRect();
-    moveTo(
-      ((event.clientX - bounds.left) / bounds.width - 0.5) * 2,
-      ((event.clientY - bounds.top) / bounds.height - 0.5) * 2,
-    );
+    const horizontalOffset = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const verticalOffset = (event.clientY - bounds.top) / bounds.height - 0.5;
+    heroCharacter.style.translate = `${horizontalOffset * 28}px ${verticalOffset * 20}px`;
+    if (heroCopy) heroCopy.style.translate = `${horizontalOffset * -12}px ${verticalOffset * -8}px`;
   });
 
-  hero.addEventListener("pointerleave", () => moveTo(0, 0));
+  hero.addEventListener("pointerleave", () => {
+    heroCharacter.style.translate = "0px 0px";
+    if (heroCopy) heroCopy.style.translate = "0px 0px";
+  });
 }
 
 const projects = [

@@ -37,18 +37,34 @@
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">
-          <span class="hero-copy__thin">I LIKE TO</span>
-          <span class="hero-copy__bold">MOVE IT</span>
-        </h1>
+        <p class="hero-copy__thin">I LIKE TO</p>
+        <h1 id="hero-title" class="hero-copy__bold">MOVE IT</h1>
+
+        <div
+          class="mode-control"
+          role="radiogroup"
+          aria-label="Display mode"
+          data-mode="neutral"
+          data-indicator-mode="neutral"
+        >
+          <button class="mode-option factual-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="factual">Factual</button>
+          <button class="mode-option brain-option" type="button" role="radio" aria-label="Neutral" aria-checked="true" tabindex="0" data-mode-option="neutral">
+            <img src="assets/ui/brain-neutral.svg" alt="" />
+          </button>
+          <button class="mode-option creative-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="creative">Creative</button>
+          <img class="mode-indicator" src="assets/ui/indicator-neutral.svg" alt="" aria-hidden="true" />
+        </div>
       </div>
 
-      <img
-        class="hero-character"
-        src="assets/character-a.png"
-        data-hover-src="assets/character-b.png"
-        alt="Illustrated character representing Kapil Gopinathan"
-      />
+      <div class="hero-character-float">
+        <img
+          class="hero-character"
+          data-character="factual"
+          src="assets/Factual Character/neutral_eid.png"
+          alt="Illustrated character representing Kapil Gopinathan"
+          draggable="false"
+        />
+      </div>
 
       <aside class="brand-session" aria-label="Brands I have associated with">
         <p>BRANDS I HAVE ASSOCIATED WITH</p>
