@@ -17,6 +17,21 @@
     <header class="site-header">
       <a class="wordmark" href="#top" data-label="KG" aria-label="Kapil Gopinathan portfolio home">KG</a>
 
+      <div
+        class="mode-control"
+        role="radiogroup"
+        aria-label="Display mode"
+        data-mode="neutral"
+        data-indicator-mode="neutral"
+      >
+        <button class="mode-option factual-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="factual">Factual</button>
+        <button class="mode-option brain-option" type="button" role="radio" aria-label="Neutral" aria-checked="true" tabindex="0" data-mode-option="neutral">
+          <img src="assets/ui/brain-neutral.svg" alt="" />
+        </button>
+        <button class="mode-option creative-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="creative">Creative</button>
+        <img class="mode-indicator" src="assets/ui/indicator-neutral.svg" alt="" aria-hidden="true" />
+      </div>
+
       <nav class="main-nav" aria-label="Main navigation">
         <a href="work.html" data-label="Work">Work</a>
         <a href="#about" data-label="About">About</a>
@@ -39,21 +54,6 @@
       <div class="hero-copy">
         <p class="hero-copy__thin">I LIKE TO</p>
         <h1 id="hero-title" class="hero-copy__bold">MOVE IT</h1>
-
-        <div
-          class="mode-control"
-          role="radiogroup"
-          aria-label="Display mode"
-          data-mode="neutral"
-          data-indicator-mode="neutral"
-        >
-          <button class="mode-option factual-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="factual">Factual</button>
-          <button class="mode-option brain-option" type="button" role="radio" aria-label="Neutral" aria-checked="true" tabindex="0" data-mode-option="neutral">
-            <img src="assets/ui/brain-neutral.svg" alt="" />
-          </button>
-          <button class="mode-option creative-option" type="button" role="radio" aria-checked="false" tabindex="-1" data-mode-option="creative">Creative</button>
-          <img class="mode-indicator" src="assets/ui/indicator-neutral.svg" alt="" aria-hidden="true" />
-        </div>
       </div>
 
       <div class="hero-character-float">
@@ -66,8 +66,8 @@
         />
       </div>
 
-      <aside class="brand-session" aria-label="Brands I have associated with">
-        <p>BRANDS I HAVE ASSOCIATED WITH</p>
+      <aside class="brand-session" aria-label="Trusted by brands">
+        <p>TRUSTED BY</p>
         <img
           class="brand-session__image"
           src="assets/brandsets/bw/brandset_bw_01.png"

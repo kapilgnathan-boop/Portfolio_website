@@ -7,6 +7,24 @@ const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: redu
 const brandSession = document.querySelector(".brand-session");
 const brandImage = document.querySelector(".brand-session__image");
 
+if (hero && brandSession) {
+  const alignBrandSession = () => {
+    if (window.innerWidth <= 760) {
+      brandSession.style.removeProperty("bottom");
+      return;
+    }
+
+    const heroRect = hero.getBoundingClientRect();
+    const socialRect = document.querySelector(".social-links")?.getBoundingClientRect();
+    if (!socialRect) return;
+
+    brandSession.style.bottom = `${Math.max(0, heroRect.bottom - socialRect.bottom)}px`;
+  };
+
+  window.addEventListener("resize", alignBrandSession);
+  window.requestAnimationFrame(alignBrandSession);
+}
+
 if (brandSession && brandImage) {
   const brandSets = [1, 2, 3, 4];
   let brandSetIndex = 0;
