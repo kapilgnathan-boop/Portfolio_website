@@ -1,6 +1,7 @@
 const hero = document.querySelector(".hero");
 const heroCharacter = document.querySelector(".hero-character");
 const heroCopy = document.querySelector(".hero-copy");
+const cursorModeBubble = document.querySelector(".cursor-mode-bubble");
 const supportsMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -165,6 +166,7 @@ const selectMode = (mode) => {
   const assets = modeAssets[mode];
   if (!modeControl || !assets || !modeIcon || !modeIndicator) return;
 
+  if (cursorModeBubble) cursorModeBubble.hidden = true;
   document.documentElement.dataset.mode = mode;
   modeControl.dataset.mode = mode;
   modeControl.dataset.indicatorMode = mode;
@@ -248,6 +250,50 @@ if (hero && heroCharacter && supportsMouse) {
   hero.addEventListener("pointerleave", () => {
     heroCharacter.style.translate = "0px 0px";
     if (heroCopy) heroCopy.style.translate = "0px 0px";
+  });
+}
+
+if (hero && cursorModeBubble && supportsMouse && !reducedMotionPreference.matches) {
+  const bubbleText = cursorModeBubble.querySelector("span");
+
+  hero.addEventListener("pointermove", (event) => {
+    const isHoveringHeroUtility = event.target instanceof Element
+      && event.target.closest(".brand-session, .social-links");
+    if (
+      event.pointerType !== "mouse"
+      || modeControl?.dataset.mode !== "neutral"
+      || !bubbleText
+      || isHoveringHeroUtility
+    ) {
+      cursorModeBubble.hidden = true;
+      return;
+    }
+
+    const side = event.clientX < window.innerWidth / 2 ? "left" : "right";
+    cursorModeBubble.dataset.direction = side;
+    bubbleText.textContent = side === "left" ? "Click for factual mode" : "Click for creative mode";
+    cursorModeBubble.hidden = false;
+
+    const bubbleBounds = cursorModeBubble.getBoundingClientRect();
+    const cursorGap = 40;
+    const rightPosition = event.clientX + cursorGap;
+    const left = rightPosition + bubbleBounds.width <= window.innerWidth - 12
+      ? rightPosition
+      : event.clientX - bubbleBounds.width - cursorGap;
+    const top = event.clientY + 16 - bubbleBounds.height / 2;
+    cursorModeBubble.style.left = `${Math.max(12, Math.min(left, window.innerWidth - bubbleBounds.width - 12))}px`;
+    cursorModeBubble.style.top = `${Math.max(12, Math.min(top, window.innerHeight - bubbleBounds.height - 12))}px`;
+  });
+
+  hero.addEventListener("pointerleave", () => {
+    cursorModeBubble.hidden = true;
+  });
+
+  hero.addEventListener("click", (event) => {
+    if (modeControl?.dataset.mode !== "neutral" || event.detail === 0) return;
+    if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea, [role='button']")) return;
+
+    selectMode(event.clientX < window.innerWidth / 2 ? "factual" : "creative");
   });
 }
 
