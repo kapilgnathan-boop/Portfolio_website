@@ -4,6 +4,8 @@ const heroCopy = document.querySelector(".hero-copy");
 const cursorModeBubble = document.querySelector(".cursor-mode-bubble");
 const supportsMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const isLocalDraftEnvironment = window.location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
 
 class AiseeHeroBackground {
   constructor(canvas, source, character) {
@@ -656,6 +658,106 @@ if (workProjectGrid) {
       </span>
     </a>
   `).join("");
+
+  if (isLocalDraftEnvironment) {
+    const createDraftCard = (project) => {
+      const card = document.createElement("a");
+      card.className = "work-project-card work-project-card--draft";
+      card.href = `project.html?preview=${encodeURIComponent(project.slug)}`;
+      card.setAttribute("aria-label", `View ${project.title}, local draft case study`);
+
+      const artwork = document.createElement("span");
+      artwork.className = "work-project-card__art";
+      artwork.style.setProperty("--card-color", project.color);
+
+      if (project.cover) {
+        const cover = document.createElement("img");
+        cover.className = "work-project-card__cover";
+        cover.src = project.cover.src;
+        cover.alt = "";
+        cover.width = project.cover.width;
+        cover.height = project.cover.height;
+        cover.loading = "lazy";
+        cover.decoding = "async";
+        artwork.append(cover);
+      } else {
+        const placeholder = document.createElement("span");
+        placeholder.className = "work-project-card__placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+        const placeholderLabel = document.createElement("span");
+        placeholderLabel.textContent = "LOCAL DRAFT · ARTWORK PENDING";
+        const placeholderTitle = document.createElement("strong");
+        placeholderTitle.textContent = project.displayTitle;
+        placeholder.append(placeholderLabel, placeholderTitle);
+        artwork.append(placeholder);
+      }
+
+      const meta = document.createElement("span");
+      meta.className = "work-project-card__meta";
+      const category = document.createElement("span");
+      category.className = "work-project-card__category";
+      category.textContent = project.category.toUpperCase();
+      const year = document.createElement("span");
+      year.className = "work-project-card__year";
+      year.textContent = project.year;
+      const title = document.createElement("span");
+      title.className = "work-project-card__title";
+      title.textContent = project.title;
+      const action = document.createElement("span");
+      action.className = "work-project-card__action";
+      action.append("VIEW DRAFT ");
+      const arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "↗";
+      action.append(arrow);
+      meta.append(category, year, title, action);
+      card.append(artwork, meta);
+      return card;
+    };
+
+    const localDraftProjects = [
+      {
+        slug: "dominos-address-fix",
+        title: "Domino’s Address Fix",
+        category: "Product Design / UX Optimisation",
+        year: "2023",
+        color: "#f7f7f7",
+        cover: {
+          src: "assets/Dominos_address repeat cover.png?v=address-fix-cover-2",
+          width: 2400,
+          height: 1800,
+        },
+      },
+      {
+        slug: "hongs-kitchen-dine-in-takeaway",
+        title: "Hong’s Kitchen",
+        displayTitle: "BEYOND THE COUNTER",
+        category: "Product & Service Design",
+        year: "2024",
+        color: "#f1eee8",
+        cover: {
+          src: "assets/hk-migration/projects/hongs-kitchen-dine-in-takeaway/assets/Main cover.png",
+          width: 1800,
+          height: 878,
+        },
+      },
+    ];
+    let insertionPoint = workProjectGrid.querySelector('.work-project-card[href="project.html?project=dominos"]');
+    localDraftProjects.forEach((project) => {
+      const card = createDraftCard(project);
+      if (insertionPoint) {
+        insertionPoint.after(card);
+        insertionPoint = card;
+      } else {
+        workProjectGrid.append(card);
+        insertionPoint = card;
+      }
+    });
+    const projectCount = document.querySelector(".work-index-heading .section-label:last-child");
+    if (projectCount) {
+      projectCount.textContent = `${String(projects.length + localDraftProjects.length).padStart(2, "0")} PROJECTS / 2020 — 2026`;
+    }
+  }
 }
 
 const projectDeck = document.querySelector("#project-deck");
@@ -792,23 +894,629 @@ if (projectDeck && projectCounter) {
 const projectPage = document.querySelector("#project-page");
 
 if (projectPage) {
-  const requestedProject = new URLSearchParams(window.location.search).get("project");
-  const projectIndex = projects.findIndex((project) => project.visual === requestedProject);
-  const currentProjectIndex = projectIndex < 0 ? 0 : projectIndex;
-  const project = projects[currentProjectIndex];
-  const nextProject = projects[(currentProjectIndex + 1) % projects.length];
+  const searchParams = new URLSearchParams(window.location.search);
+  const previewSlug = searchParams.get("preview");
+  const previewDataSources = {
+    "dominos-address-fix": "assets/portfolio-migration/projects/dominos-address-fix/case-study-data.js",
+    "hongs-kitchen-dine-in-takeaway": "assets/hk-migration/projects/hongs-kitchen-dine-in-takeaway/case-study-data.js",
+  };
   const title = projectPage.querySelector("[data-project-title]");
   const category = projectPage.querySelector("[data-project-category]");
   const year = projectPage.querySelector("[data-project-year]");
+  const tagline = projectPage.querySelector("[data-project-tagline]");
   const intro = projectPage.querySelector("[data-project-intro]");
   const artwork = projectPage.querySelector("[data-project-artwork]");
+  const sampleStory = projectPage.querySelector(".project-story--sample");
+  const caseStudyStory = projectPage.querySelector("[data-case-study-story]");
+  const previewStatus = document.querySelector("[data-preview-unavailable]");
 
-  document.title = `${project.title} | Kapil Gopinathan`;
-  title.textContent = project.title;
-  category.textContent = project.category;
-  year.textContent = project.year;
-  intro.textContent = `A sample ${project.category.toLowerCase()} project page. Replace this introduction with approved project details before publication.`;
-  artwork.className = `project-detail-artwork visual--${project.visual}`;
-  artwork.style.setProperty("--card-color", project.color);
-  artwork.innerHTML = `<span class="visual visual--${project.visual}" aria-hidden="true">${artworkMarkup[project.visual]}</span>`;
+  const addNoIndex = () => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex,nofollow";
+    document.head.append(robots);
+  };
+
+  const showPreviewMessage = (label, message) => {
+    projectPage.hidden = true;
+    previewStatus.hidden = false;
+    previewStatus.querySelector(".section-label").textContent = label;
+    previewStatus.querySelector("h1").textContent = message;
+    document.title = `${label} | Kapil Gopinathan`;
+  };
+
+  const createTextElement = (tagName, className, text) => {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    element.textContent = text;
+    return element;
+  };
+
+  const createAssetPlaceholder = (asset) => {
+    const figure = document.createElement("figure");
+    figure.className = asset.slides
+      ? "project-story-figure flagship-carousel"
+      : asset.src
+      ? "project-story-figure flagship-artwork"
+      : "project-story-figure flagship-artwork-placeholder";
+    figure.dataset.assetId = asset.id;
+
+    if (asset.slides) {
+      const viewport = document.createElement("div");
+      viewport.className = "flagship-carousel__viewport";
+
+      const track = document.createElement("div");
+      track.className = "flagship-carousel__track";
+
+      asset.slides.forEach((slide, index) => {
+        const panel = document.createElement("article");
+        panel.className = "flagship-carousel__slide";
+        panel.hidden = index !== 0;
+
+        const image = document.createElement("img");
+        image.className = "flagship-carousel__image";
+        image.src = slide.src;
+        image.alt = slide.title;
+        image.loading = index === 0 ? "eager" : "lazy";
+        image.decoding = "async";
+
+        const copy = document.createElement("div");
+        copy.className = "flagship-carousel__copy";
+        copy.append(
+          createTextElement("strong", "flagship-carousel__title", slide.title),
+          createTextElement("p", "flagship-carousel__caption", slide.caption),
+        );
+        panel.append(image, copy);
+        track.append(panel);
+      });
+
+      viewport.append(track);
+
+      const controls = document.createElement("div");
+      controls.className = "flagship-carousel__controls";
+      const previous = createTextElement("button", "flagship-carousel__button", "←");
+      previous.type = "button";
+      previous.setAttribute("aria-label", "Previous research image");
+      const status = createTextElement("span", "flagship-carousel__status", `01 / ${String(asset.slides.length).padStart(2, "0")}`);
+      const next = createTextElement("button", "flagship-carousel__button", "→");
+      next.type = "button";
+      next.setAttribute("aria-label", "Next research image");
+      controls.append(previous, status, next);
+
+      let currentSlide = 0;
+      let timer = 0;
+      const slides = Array.from(track.children);
+      const showSlide = (index, direction = "next") => {
+        currentSlide = (index + slides.length) % slides.length;
+        slides.forEach((slide, slideIndex) => {
+          slide.hidden = slideIndex !== currentSlide;
+          if (slideIndex === currentSlide) {
+            slide.dataset.direction = direction;
+          } else {
+            delete slide.dataset.direction;
+          }
+        });
+        status.textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      };
+      const restartTimer = () => {
+        window.clearInterval(timer);
+        timer = window.setInterval(() => showSlide(currentSlide + 1), 5000);
+      };
+
+      previous.addEventListener("click", () => {
+        showSlide(currentSlide - 1, "previous");
+        restartTimer();
+      });
+      next.addEventListener("click", () => {
+        showSlide(currentSlide + 1, "next");
+        restartTimer();
+      });
+      figure.addEventListener("mouseenter", () => window.clearInterval(timer));
+      figure.addEventListener("mouseleave", restartTimer);
+      figure.addEventListener("focusin", () => window.clearInterval(timer));
+      figure.addEventListener("focusout", restartTimer);
+
+      figure.append(viewport, controls);
+      window.requestAnimationFrame(() => {
+        let maxCopyHeight = 92;
+        slides.forEach((slide, slideIndex) => {
+          slide.hidden = false;
+          const copy = slide.querySelector(".flagship-carousel__copy");
+          if (copy) {
+            copy.style.height = "auto";
+            copy.style.overflow = "visible";
+          }
+          maxCopyHeight = Math.max(maxCopyHeight, copy?.scrollHeight ?? 92);
+          slide.hidden = slideIndex !== 0;
+        });
+        slides.forEach((slide) => {
+          const copy = slide.querySelector(".flagship-carousel__copy");
+          if (copy) {
+            copy.style.height = `${maxCopyHeight}px`;
+            copy.style.overflow = "hidden";
+          }
+        });
+      });
+      restartTimer();
+      return figure;
+    } else if (asset.src) {
+      const image = document.createElement("img");
+      image.className = "flagship-artwork__image";
+      image.src = asset.src;
+      image.alt = asset.title;
+      image.width = asset.width ?? 2880;
+      image.height = asset.height ?? 1920;
+      image.loading = "lazy";
+      image.decoding = "async";
+      figure.append(image);
+    } else {
+      const panel = document.createElement("div");
+      panel.className = "flagship-artwork-placeholder__panel";
+      panel.setAttribute("aria-hidden", "true");
+      panel.append(
+        createTextElement("span", "flagship-artwork-placeholder__status", "LOCAL DRAFT · ARTWORK PENDING"),
+        createTextElement("strong", "flagship-artwork-placeholder__title", asset.title),
+        createTextElement("span", "flagship-artwork-placeholder__id", asset.id),
+      );
+      figure.append(panel);
+    }
+
+    const caption = createTextElement(
+      "figcaption",
+      asset.src ? "flagship-artwork__caption" : "flagship-artwork-placeholder__caption",
+      asset.src ? asset.description : `Draft placeholder — ${asset.description}`,
+    );
+    figure.append(caption);
+    return figure;
+  };
+
+  const appendAssetPlaceholders = (parent, assets) => {
+    if (!assets?.length) return;
+    if (assets.length === 1) {
+      parent.append(createAssetPlaceholder(assets[0]));
+      return;
+    }
+
+    const gallery = document.createElement("div");
+    gallery.className = "flagship-artwork-grid";
+    assets.forEach((asset) => gallery.append(createAssetPlaceholder(asset)));
+    parent.append(gallery);
+  };
+
+  const createAccessibleTable = ({ caption, label, columns, rows }) => {
+    const region = document.createElement("div");
+    region.className = "flagship-table-scroll";
+    region.setAttribute("role", "region");
+    region.setAttribute("aria-label", label);
+    region.tabIndex = 0;
+
+    const table = document.createElement("table");
+    table.className = "flagship-table";
+    table.append(createTextElement("caption", "", caption));
+
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    columns.forEach((column) => {
+      const cell = createTextElement("th", "", column);
+      cell.scope = "col";
+      headerRow.append(cell);
+    });
+    head.append(headerRow);
+
+    const body = document.createElement("tbody");
+    rows.forEach((row) => {
+      const tableRow = document.createElement("tr");
+      row.forEach((value, index) => {
+        const cell = createTextElement(index === 0 ? "th" : "td", "", value);
+        if (index === 0) cell.scope = "row";
+        tableRow.append(cell);
+      });
+      body.append(tableRow);
+    });
+
+    table.append(head, body);
+    region.append(table);
+    return region;
+  };
+
+  const renderFlagshipStory = (caseStudy, content) => {
+    const chapters = caseStudy.sections ?? [];
+    const navigation = document.createElement("nav");
+    navigation.className = "flagship-chapter-nav";
+    navigation.setAttribute("aria-label", "Case study chapters");
+    const chapterList = document.createElement("ol");
+    chapters.forEach((chapter) => {
+      const item = document.createElement("li");
+      const link = createTextElement("a", "", `${chapter.number} ${chapter.title}`);
+      link.href = `#case-study-${chapter.id}`;
+      item.append(link);
+      chapterList.append(item);
+    });
+    navigation.append(chapterList);
+    content.append(navigation);
+
+    chapters.forEach((chapter) => {
+      const section = document.createElement("section");
+      section.className = "project-story-block flagship-chapter";
+      section.id = `case-study-${chapter.id}`;
+      section.setAttribute("aria-labelledby", `${section.id}-title`);
+
+      const heading = createTextElement("h2", "", chapter.title);
+      heading.id = `${section.id}-title`;
+      section.append(
+        createTextElement(
+          "p",
+          "flagship-chapter__eyebrow",
+          `${chapter.number} / ${String(chapters.length).padStart(2, "0")}`,
+        ),
+        heading,
+      );
+      (chapter.paragraphs ?? []).forEach((paragraph) => {
+        section.append(createTextElement("p", "flagship-chapter__paragraph", paragraph));
+      });
+
+      if (chapter.transformation) {
+        const transformation = document.createElement("section");
+        transformation.className = "flagship-transformation";
+        transformation.setAttribute("aria-labelledby", "flagship-transformation-title");
+        const transformationTitle = createTextElement("h3", "", caseStudy.transformation.title);
+        transformationTitle.id = "flagship-transformation-title";
+        transformation.append(transformationTitle);
+        transformation.append(createAccessibleTable({
+          caption: caseStudy.transformation.caption,
+          label: caseStudy.transformation.caption,
+          columns: ["Existing experience", "Redesigned experience"],
+          rows: caseStudy.transformation.rows,
+        }));
+        section.append(transformation);
+      }
+
+      if (chapter.findings?.length) {
+        section.append(createTextElement("h3", "", chapter.findingsTitle));
+        const findings = document.createElement("ol");
+        findings.className = "flagship-findings";
+        chapter.findings.forEach(([title, description]) => {
+          const item = document.createElement("li");
+          item.append(
+            createTextElement("strong", "", title),
+            createTextElement("p", "", description),
+          );
+          findings.append(item);
+        });
+        section.append(findings);
+      }
+
+      if (chapter.evidenceMatrix) {
+        section.append(createAccessibleTable({
+          caption: caseStudy.evidenceMatrix.caption,
+          label: caseStudy.evidenceMatrix.title,
+          columns: ["Evidence from field research", "Design response", "Intended value"],
+          rows: caseStudy.evidenceMatrix.rows,
+        }));
+      }
+
+      if (chapter.principles) {
+        section.append(createTextElement("h3", "", "Design principles"));
+        const principles = document.createElement("ul");
+        principles.className = "flagship-principles";
+        caseStudy.principles.forEach((principle) => {
+          const item = document.createElement("li");
+          item.append(
+            createTextElement("strong", "", principle.title),
+            createTextElement("p", "", principle.description),
+          );
+          principles.append(item);
+        });
+        section.append(principles);
+      }
+
+      appendAssetPlaceholders(section, chapter.assets);
+
+      (chapter.deepDiveIds ?? []).forEach((deepDiveId) => {
+        const deepDive = (caseStudy.deepDives ?? []).find(({ id }) => id === deepDiveId);
+        if (!deepDive) return;
+        const details = document.createElement("details");
+        details.className = "flagship-deep-dive";
+        details.append(
+          createTextElement("summary", "", deepDive.title),
+          createTextElement("p", "", deepDive.description),
+        );
+        appendAssetPlaceholders(details, deepDive.assets);
+        section.append(details);
+      });
+
+      if (chapter.features) {
+        const features = document.createElement("div");
+        features.className = "flagship-features";
+        caseStudy.features.forEach((feature, index) => {
+          const featureSection = document.createElement("section");
+          featureSection.className = "flagship-feature";
+          const featureTitle = createTextElement("h3", "", feature.title);
+          featureTitle.id = `flagship-feature-${index + 1}`;
+          featureSection.setAttribute("aria-labelledby", featureTitle.id);
+          featureSection.append(featureTitle);
+          feature.paragraphs.forEach((paragraph) => {
+            featureSection.append(createTextElement("p", "", paragraph));
+          });
+
+          if (feature.walkthrough?.length) {
+            featureSection.append(createTextElement("h4", "", feature.walkthroughTitle));
+            const walkthrough = document.createElement("ol");
+            walkthrough.className = "flagship-walkthrough";
+            feature.walkthrough.forEach((step) => walkthrough.append(createTextElement("li", "", step)));
+            featureSection.append(walkthrough);
+          }
+
+          appendAssetPlaceholders(featureSection, feature.assets);
+          features.append(featureSection);
+        });
+        section.append(features);
+      }
+
+      if (chapter.architecture) {
+        const architecture = document.createElement("figure");
+        architecture.className = "flagship-architecture";
+        architecture.setAttribute("aria-labelledby", "flagship-architecture-title");
+        const architectureTitle = createTextElement("h3", "", caseStudy.serviceArchitecture.title);
+        architectureTitle.id = "flagship-architecture-title";
+        architecture.append(
+          architectureTitle,
+          createTextElement("p", "", caseStudy.serviceArchitecture.description),
+        );
+
+        const lanes = document.createElement("div");
+        lanes.className = "flagship-architecture__lanes";
+        caseStudy.serviceArchitecture.lanes.forEach((lane, index) => {
+          const laneSection = document.createElement("section");
+          const laneTitle = createTextElement("h4", "", lane.title);
+          laneTitle.id = `flagship-architecture-lane-${index + 1}`;
+          laneSection.setAttribute("aria-labelledby", laneTitle.id);
+          laneSection.append(laneTitle);
+          const steps = document.createElement("ol");
+          lane.steps.forEach((step) => steps.append(createTextElement("li", "", step)));
+          laneSection.append(steps);
+          lanes.append(laneSection);
+        });
+        architecture.append(
+          lanes,
+          createTextElement("figcaption", "", caseStudy.serviceArchitecture.caption),
+        );
+        section.append(architecture);
+      }
+
+      if (chapter.tradeoffs) {
+        section.append(createAccessibleTable({
+          caption: caseStudy.tradeoffs.caption,
+          label: caseStudy.tradeoffs.title,
+          columns: ["Operational question", "Design consideration"],
+          rows: caseStudy.tradeoffs.rows,
+        }));
+      }
+
+      if (chapter.outcomes) {
+        const outcomes = document.createElement("section");
+        outcomes.className = "flagship-outcomes";
+        outcomes.setAttribute("aria-labelledby", "flagship-outcomes-title");
+        const outcomesTitle = createTextElement("h3", "", "Business impact and adaptation");
+        outcomesTitle.id = "flagship-outcomes-title";
+        outcomes.append(outcomesTitle);
+
+        const outcomeGrid = document.createElement("div");
+        outcomeGrid.className = "flagship-outcomes__grid";
+        caseStudy.chartData.metrics.forEach((metric) => {
+          const card = document.createElement("article");
+          card.className = "flagship-outcome-card";
+          card.append(
+            createTextElement("span", "flagship-outcome-card__status", metric.statusLabel),
+            createTextElement("h4", "", metric.label),
+          );
+          if (metric.display) {
+            card.append(createTextElement("p", "flagship-outcome-card__value", metric.display));
+          } else {
+            card.append(createTextElement("p", "flagship-outcome-card__value", "Qualitative report"));
+          }
+          card.append(createTextElement("p", "flagship-outcome-card__detail", metric.detail));
+
+          if (metric.brands?.length) {
+            const brands = document.createElement("ul");
+            brands.className = "flagship-brand-list";
+            metric.brands.forEach((brand) => brands.append(createTextElement("li", "", brand)));
+            card.append(brands);
+          }
+          outcomeGrid.append(card);
+        });
+        outcomes.append(outcomeGrid);
+        section.append(outcomes);
+      }
+
+      content.append(section);
+    });
+  };
+
+  const renderProject = (project) => {
+    document.title = `${project.title} | Kapil Gopinathan`;
+    title.textContent = project.title;
+    category.textContent = project.category;
+    year.textContent = project.year;
+    intro.textContent = `A sample ${project.category.toLowerCase()} project page. Replace this introduction with approved project details before publication.`;
+    artwork.className = `project-detail-artwork visual--${project.visual}`;
+    artwork.setAttribute("aria-hidden", "true");
+    artwork.style.setProperty("--card-color", project.color);
+    artwork.innerHTML = `<span class="visual visual--${project.visual}" aria-hidden="true">${artworkMarkup[project.visual]}</span>`;
+  };
+
+  const renderCaseStudy = (caseStudy) => {
+    if (
+      caseStudy.status !== "draft" ||
+      caseStudy.publishReady !== false ||
+      caseStudy.hero?.referenceOnly !== true
+    ) {
+      showPreviewMessage("DRAFT PREVIEW UNAVAILABLE", "This case study is not approved for publication.");
+      return;
+    }
+
+    document.title = `${caseStudy.projectTitle} | Local Draft | Kapil Gopinathan`;
+    document.querySelector('meta[name="description"]').content = caseStudy.summary;
+    document.body.classList.add("is-local-draft-preview");
+    const isFlagship = caseStudy.layout === "flagship";
+    projectPage.classList.toggle("project-detail--flagship", isFlagship);
+    caseStudyStory.classList.toggle("project-story--flagship", isFlagship);
+    projectPage.setAttribute("aria-busy", "true");
+
+    title.textContent = caseStudy.displayTitle;
+    category.textContent = caseStudy.category;
+    year.textContent = caseStudy.year;
+    tagline.textContent = caseStudy.tagline;
+    tagline.hidden = false;
+    intro.textContent = caseStudy.summary;
+
+    artwork.className = caseStudy.hero.src
+      ? "project-detail-artwork project-detail-artwork--cover"
+      : "project-detail-artwork project-detail-artwork--pending";
+    artwork.removeAttribute("aria-hidden");
+    artwork.setAttribute(
+      "aria-label",
+      caseStudy.hero.src
+        ? `${caseStudy.projectTitle} draft cover`
+        : `Local draft artwork placeholder for ${caseStudy.hero.assetId}`,
+    );
+    if (caseStudy.hero.src) {
+      const cover = document.createElement("img");
+      cover.className = "project-detail-cover";
+      cover.src = caseStudy.hero.src;
+      cover.alt = caseStudy.hero.alt;
+      cover.width = caseStudy.hero.width;
+      cover.height = caseStudy.hero.height;
+      cover.fetchPriority = "high";
+      cover.decoding = "async";
+      artwork.replaceChildren(cover);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "flagship-hero-placeholder";
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.append(
+        createTextElement("span", "flagship-artwork-placeholder__status", "LOCAL DRAFT · ARTWORK PENDING"),
+        createTextElement("strong", "", caseStudy.projectTitle),
+        createTextElement("span", "", `Asset: ${caseStudy.hero.assetId}`),
+      );
+      artwork.replaceChildren(placeholder);
+    }
+
+    const impact = projectPage.querySelector("[data-project-impact]");
+    if (isFlagship) {
+      impact.replaceChildren();
+      impact.hidden = true;
+    } else {
+      const metrics = caseStudy.metrics ?? [];
+      impact.classList.toggle("project-impact--single", metrics.length === 1);
+      impact.replaceChildren(...metrics.map((metric) => {
+        const item = document.createElement("div");
+        item.className = "project-impact-item";
+        const value = document.createElement("p");
+        value.className = "project-impact-value";
+        value.textContent = metric.value;
+        const label = document.createElement("p");
+        label.className = "project-impact-label";
+        label.textContent = metric.label;
+        item.append(value, label);
+        return item;
+      }));
+      impact.hidden = metrics.length === 0;
+    }
+
+    const facts = projectPage.querySelector("[data-project-facts]");
+    const metadata = caseStudy.metadata ?? [];
+    facts.replaceChildren(...metadata.filter(({ value }) => value).map(({ label, value }) => {
+      const item = document.createElement("div");
+      if (label.toLowerCase() === "services") item.className = "project-detail-fact--wide";
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      item.append(term, description);
+      return item;
+    }));
+    facts.hidden = facts.childElementCount === 0;
+
+    sampleStory.hidden = true;
+    caseStudyStory.hidden = false;
+    caseStudyStory.querySelector("[data-case-study-status]").textContent = "LOCAL DRAFT PREVIEW / NOT FOR PUBLICATION";
+    const content = caseStudyStory.querySelector("[data-case-study-content]");
+    content.replaceChildren();
+    if (isFlagship) {
+      renderFlagshipStory(caseStudy, content);
+    } else {
+      content.replaceChildren(...(caseStudy.sections ?? []).map((section) => {
+        const block = document.createElement("section");
+        block.className = "project-story-block";
+        block.id = `case-study-${section.id}`;
+
+        const copy = document.createElement("div");
+        copy.className = "project-story-copy";
+        const heading = document.createElement("h2");
+        heading.textContent = section.title;
+        copy.append(heading);
+        (section.paragraphs ?? []).forEach((paragraph) => {
+          const text = document.createElement("p");
+          text.textContent = paragraph;
+          copy.append(text);
+        });
+        block.append(copy);
+
+        if (section.media) {
+          const figure = document.createElement("figure");
+          figure.className = "project-story-figure";
+          const image = document.createElement("img");
+          image.src = section.media.src;
+          image.alt = section.media.alt;
+          image.width = section.media.width;
+          image.height = section.media.height;
+          image.loading = "lazy";
+          image.decoding = "async";
+          const caption = document.createElement("figcaption");
+          caption.textContent = section.media.caption;
+          figure.append(image, caption);
+          block.append(figure);
+        }
+
+        return block;
+      }));
+    }
+    projectPage.removeAttribute("aria-busy");
+  };
+
+  if (previewSlug) {
+    addNoIndex();
+    const dataSource = previewDataSources[previewSlug];
+    if (!isLocalDraftEnvironment) {
+      showPreviewMessage("LOCAL DRAFT PREVIEW", "This project preview is only available locally.");
+    } else if (!dataSource) {
+      showPreviewMessage("DRAFT PREVIEW UNAVAILABLE", "No local preview exists for this project.");
+    } else {
+      projectPage.hidden = true;
+      projectPage.setAttribute("aria-busy", "true");
+      const dataScript = document.createElement("script");
+      dataScript.src = dataSource;
+      dataScript.onload = () => {
+        const caseStudy = window.portfolioCaseStudies?.[previewSlug];
+        if (!caseStudy) {
+          showPreviewMessage("DRAFT PREVIEW ERROR", "The local case study data could not be found.");
+          console.error(`Missing case study data for local preview: ${previewSlug}`);
+          return;
+        }
+        projectPage.hidden = false;
+        renderCaseStudy(caseStudy);
+      };
+      dataScript.onerror = () => {
+        showPreviewMessage("DRAFT PREVIEW ERROR", "The local case study data failed to load.");
+        console.error(`Unable to load local case study data: ${dataSource}`);
+      };
+      document.head.append(dataScript);
+    }
+  } else {
+    const requestedProject = searchParams.get("project");
+    const projectIndex = projects.findIndex((project) => project.visual === requestedProject);
+    const currentProjectIndex = projectIndex < 0 ? 0 : projectIndex;
+    renderProject(projects[currentProjectIndex]);
+  }
 }

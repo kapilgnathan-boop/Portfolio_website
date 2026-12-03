@@ -12,7 +12,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=cursor3" />
+    <link rel="stylesheet" href="styles.css?v=hk-flagship-draft1" />
   </head>
   <body class="project-page">
     <header class="site-header">
@@ -35,6 +35,12 @@
       </a>
     </header>
 
+    <main class="project-preview-unavailable" data-preview-unavailable hidden>
+      <p class="section-label">LOCAL DRAFT PREVIEW</p>
+      <h1>This project preview is only available locally.</h1>
+      <a href="work.html">BACK TO SELECTED WORK</a>
+    </main>
+
     <main class="project-detail" id="project-page">
       <section class="project-detail-hero" aria-labelledby="project-title">
         <div class="project-detail-meta">
@@ -48,12 +54,16 @@
           </div>
         </div>
         <h1 id="project-title" data-project-title></h1>
+        <p class="project-detail-tagline" data-project-tagline hidden></p>
         <p class="project-detail-intro" data-project-intro></p>
       </section>
 
-      <div class="project-detail-artwork" data-project-artwork aria-hidden="true"></div>
+      <figure class="project-detail-artwork" data-project-artwork aria-hidden="true"></figure>
 
-      <section class="project-story" aria-label="Sample case study">
+      <section class="project-impact" data-project-impact aria-label="Project outcome" hidden></section>
+      <dl class="project-detail-facts" data-project-facts hidden></dl>
+
+      <section class="project-story project-story--sample" aria-label="Sample case study">
         <p class="project-story-status">SAMPLE CASE STUDY / DUMMY CONTENT</p>
         <div class="project-story-content">
           <section class="project-story-block">
@@ -98,6 +108,11 @@
           </section>
         </div>
       </section>
+
+      <section class="project-story project-story--editorial" data-case-study-story aria-label="Case study" hidden>
+        <p class="project-story-status" data-case-study-status></p>
+        <div class="project-story-content" data-case-study-content></div>
+      </section>
     </main>
 
     <footer class="contact-section" id="contact" aria-labelledby="contact-title">
@@ -113,6 +128,6 @@
       </div>
     </footer>
 
-    <script src="script.js" defer></script>
+    <script src="script.js?v=hk-flagship-draft1" defer></script>
   </body>
 </html>

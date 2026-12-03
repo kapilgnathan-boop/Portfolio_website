@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "draftOnly": true,
+  "source": "Owner update 2026-12-02; legacy screenshot; Figma access denied",
+  "researchScope": {
+    "outlets": 5,
+    "staffMinimumDisplay": "20+",
+    "customersMinimumDisplay": "30+",
+    "surveyBase": null
+  },
+  "metrics": [
+    {
+      "id": "conversion",
+      "display": "+200%",
+      "classification": "projection",
+      "baseline": null,
+      "target": null,
+      "assumptions": null,
+      "publishVerified": false
+    },
+    {
+      "id": "nps",
+      "display": "+70%",
+      "classification": "reported-unverified",
+      "unit": null,
+      "baseline": null,
+      "after": null,
+      "n": null,
+      "publishVerified": false
+    },
+    {
+      "id": "errors",
+      "classification": "reported-qualitative",
+      "value": null,
+      "publishVerified": false
+    },
+    {
+      "id": "adaptation",
+      "classification": "reported-milestone",
+      "brands": [
+        "Domino’s",
+        "Dunkin’s",
+        "Popeyes"
+      ],
+      "rolloutStatus": null,
+      "publishVerified": false
+    }
+  ],
+  "survey": [
+    {
+      "question": null,
+      "cohort": null,
+      "n": null,
+      "responses": [],
+      "source": null
+    },
+    {
+      "question": null,
+      "cohort": null,
+      "n": null,
+      "responses": [],
+      "source": null
+    },
+    {
+      "question": null,
+      "cohort": null,
+      "n": null,
+      "responses": [],
+      "source": null
+    }
+  ],
+  "csat": {
+    "definition": null,
+    "scale": null,
+    "n": null,
+    "score": null,
+    "themes": []
+  },
+  "renderPolicy": "Null means missing, never zero. Only verified and cleared metrics may render publicly. Projection labels always visible."
+}
