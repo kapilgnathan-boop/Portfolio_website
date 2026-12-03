@@ -51,7 +51,7 @@ body::before {
   background:
     radial-gradient(circle at 18% 20%, rgb(255 255 255 / 50%) 0 1px, transparent 1.5px) 0 0 / 20px 20px,
     linear-gradient(180deg, #ffffff 0%, #bac6d2 100%);
-  transition: opacity 600ms ease;
+  transition: opacity 500ms ease;
 }
 
 :root[data-mode="factual"] body::before {
@@ -234,7 +234,42 @@ a:focus-visible {
   overflow: hidden;
   isolation: isolate;
   background: transparent;
+  transition: opacity 540ms ease;
   touch-action: pan-y;
+}
+
+.hero.is-mode-fading {
+  opacity: 0;
+}
+
+.hero-aisee {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 540ms ease, visibility 0s linear 540ms;
+  pointer-events: none;
+}
+
+:root[data-mode="neutral"] .hero-aisee {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 540ms ease;
+  pointer-events: auto;
+}
+
+:root[data-mode="neutral"] .hero-copy__bold {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .hero-copy {

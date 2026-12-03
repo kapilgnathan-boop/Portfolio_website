@@ -5,6 +5,249 @@ const cursorModeBubble = document.querySelector(".cursor-mode-bubble");
 const supportsMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+class AiseeHeroBackground {
+  constructor(canvas, source, character) {
+    this.canvas = canvas;
+    this.character = character;
+    this.context = canvas.getContext("2d");
+    this.options = {
+      characters: " ░▒▓█",
+      fontSize: 15,
+      contrast: 3,
+      color: "#111827",
+      radius: 110,
+      force: 45,
+      spring: 0.12,
+      damping: 0.82,
+      idle: 0.5,
+      ripple: 21,
+      maxDPR: 2,
+      maxCells: 18000,
+    };
+    this.motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.image = new Image();
+    this.cells = [];
+    this.waves = [];
+    this.pointer = null;
+    this.parallaxX = 0;
+    this.active = false;
+    this.frame = 0;
+    this.image.onload = () => {
+      this.resize();
+      this.start();
+    };
+    this.image.onerror = () => console.error(`Unable to load ASCII artwork: ${source}`);
+    this.image.src = source;
+
+    window.addEventListener("resize", () => this.resize());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(this.frame);
+        this.frame = 0;
+      } else {
+        this.start();
+      }
+    });
+    this.motionPreference.addEventListener("change", () => {
+      if (this.motionPreference.matches) {
+        window.cancelAnimationFrame(this.frame);
+        this.frame = 0;
+        this.draw(performance.now(), 0);
+      } else {
+        this.start();
+      }
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!this.active || this.motionPreference.matches) return;
+      const bounds = canvas.getBoundingClientRect();
+      this.pointer = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    }, { passive: true });
+    canvas.addEventListener("pointerleave", () => {
+      this.pointer = null;
+    });
+    canvas.addEventListener("pointerdown", (event) => {
+      this.triggerRipple(event.clientX, event.clientY);
+    }, { passive: true });
+  }
+
+  setActive(active) {
+    this.active = active;
+    if (!active) {
+      window.cancelAnimationFrame(this.frame);
+      this.frame = 0;
+      this.pointer = null;
+      this.waves = [];
+      this.setParallax(0);
+      return;
+    }
+
+    this.resize();
+    this.start();
+  }
+
+  triggerRipple(clientX, clientY) {
+    if (!this.active || this.motionPreference.matches) return;
+    const bounds = this.canvas.getBoundingClientRect();
+    this.waves.push({ x: clientX - bounds.left, y: clientY - bounds.top, time: performance.now() });
+    if (this.waves.length > 5) this.waves.shift();
+  }
+
+  setParallax(offsetX) {
+    this.parallaxX = offsetX;
+  }
+
+  resize() {
+    if (!this.active || !this.image.naturalWidth) return;
+
+    const bounds = this.canvas.getBoundingClientRect();
+    this.width = bounds.width;
+    this.height = bounds.height;
+    if (!this.width || !this.height) return;
+
+    const ratio = Math.min(window.devicePixelRatio || 1, this.options.maxDPR);
+    this.canvas.width = Math.round(this.width * ratio);
+    this.canvas.height = Math.round(this.height * ratio);
+    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    const scale = Math.min(this.width / 1920, this.height / 1080);
+    const artWidth = 1920 * scale;
+    const artHeight = 1080 * scale;
+    this.artTop = (this.height - artHeight) / 2;
+    this.artHeight = artHeight;
+    const fontSize = Math.max(
+      5,
+      this.options.fontSize * scale,
+      Math.sqrt((artWidth * artHeight) / (this.options.maxCells * 0.61)),
+    );
+    const columns = Math.max(1, Math.floor(artWidth / (fontSize * 0.61)));
+    const rows = Math.max(1, Math.floor(artHeight / fontSize));
+    const cellWidth = artWidth / columns;
+    const cellHeight = artHeight / rows;
+    const sample = document.createElement("canvas");
+    sample.width = columns;
+    sample.height = rows;
+    const sampleContext = sample.getContext("2d", { willReadFrequently: true });
+    sampleContext.drawImage(this.image, 0, 0, columns, rows);
+    const pixels = sampleContext.getImageData(0, 0, columns, rows).data;
+    const characters = this.options.characters;
+
+    this.cells = [];
+    this.fontSize = fontSize;
+    this.context.font = `${fontSize}px monospace`;
+    this.context.textAlign = "center";
+    this.context.textBaseline = "middle";
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < columns; x += 1) {
+        const pixel = (y * columns + x) * 4;
+        const luminance = (0.2126 * pixels[pixel] + 0.7152 * pixels[pixel + 1] + 0.0722 * pixels[pixel + 2]) / 255;
+        const value = Math.max(0, Math.min(1, (1 - luminance - 0.5) * this.options.contrast + 0.5));
+        const character = characters[Math.round(value * (characters.length - 1))];
+        if (character !== " ") {
+          this.cells.push({
+            x: (this.width - artWidth) / 2 + (x + 0.5) * cellWidth,
+            y: this.artTop + (y + 0.5) * cellHeight,
+            offsetX: 0,
+            offsetY: 0,
+            velocityX: 0,
+            velocityY: 0,
+            character,
+            phase: x * 0.15 + y * 0.12,
+          });
+        }
+      }
+    }
+    this.draw(performance.now(), 0);
+  }
+
+  start() {
+    if (!this.active || !this.image.naturalWidth || this.frame || document.hidden) return;
+    if (this.motionPreference.matches) {
+      this.draw(performance.now(), 0);
+      return;
+    }
+
+    let previousTime = performance.now();
+    const tick = (time) => {
+      this.frame = 0;
+      this.draw(time, Math.min(2, (time - previousTime) / 16.667));
+      previousTime = time;
+      if (this.active && !document.hidden && !this.motionPreference.matches) {
+        this.frame = window.requestAnimationFrame(tick);
+      }
+    };
+    this.frame = window.requestAnimationFrame(tick);
+  }
+
+  draw(time, delta = 1) {
+    if (!this.width || !this.height) return;
+
+    const { context, options } = this;
+    const reducedMotion = this.motionPreference.matches;
+    const canvasBounds = this.canvas.getBoundingClientRect();
+    const characterBounds = this.character.getBoundingClientRect();
+    const characterCenterY = characterBounds.top + characterBounds.height / 2 - canvasBounds.top;
+    // The word itself sits below the source image's midpoint.
+    const artworkTextCenterY = this.artTop + this.artHeight * 0.564;
+    const verticalAlignment = characterCenterY - artworkTextCenterY;
+    context.clearRect(0, 0, this.width, this.height);
+    context.fillStyle = options.color;
+    this.waves = this.waves.filter((wave) => time - wave.time < 1800);
+    this.cells.forEach((cell) => {
+      const baseX = cell.x + this.parallaxX;
+      const baseY = cell.y + verticalAlignment;
+      let targetX = 0;
+      let targetY = 0;
+      if (!reducedMotion) {
+        targetX = Math.sin(time * 0.0014 + cell.phase) * options.idle;
+        targetY = Math.cos(time * 0.001 + cell.phase) * options.idle;
+        if (this.pointer) {
+          const x = baseX + cell.offsetX - this.pointer.x;
+          const y = baseY + cell.offsetY - this.pointer.y;
+          const distance = Math.hypot(x, y);
+          if (distance < options.radius) {
+            const force = (1 - distance / options.radius) ** 2 * options.force;
+            targetX += (x / (distance || 1)) * force;
+            targetY += (y / (distance || 1)) * force;
+          }
+        }
+        this.waves.forEach((wave) => {
+          const x = baseX + cell.offsetX - wave.x;
+          const y = baseY + cell.offsetY - wave.y;
+          const distance = Math.hypot(x, y);
+          const age = time - wave.time;
+          const waveOffset = distance - age * 0.42;
+          if (Math.abs(waveOffset) < 65) {
+            const force = Math.sin((waveOffset / 65) * Math.PI) * Math.exp(-age / 650) * options.ripple;
+            targetX += (x / (distance || 1)) * force;
+            targetY += (y / (distance || 1)) * force;
+          }
+        });
+        const damping = options.damping ** delta;
+        cell.velocityX = (cell.velocityX + (targetX - cell.offsetX) * options.spring * delta) * damping;
+        cell.velocityY = (cell.velocityY + (targetY - cell.offsetY) * options.spring * delta) * damping;
+        cell.offsetX += cell.velocityX * delta;
+        cell.offsetY += cell.velocityY * delta;
+      } else {
+        cell.offsetX = 0;
+        cell.offsetY = 0;
+        cell.velocityX = 0;
+        cell.velocityY = 0;
+      }
+      context.fillText(
+        cell.character,
+        baseX + cell.offsetX,
+        baseY + cell.offsetY,
+      );
+    });
+  }
+}
+
+const aiseeHeroCanvas = hero?.querySelector(".hero-aisee");
+const aiseeHeroBackground = aiseeHeroCanvas
+  ? new AiseeHeroBackground(aiseeHeroCanvas, "assets/aisee/move-it-source.png", heroCharacter)
+  : null;
+aiseeHeroBackground?.setActive(document.documentElement.dataset.mode === "neutral");
+
 const brandSession = document.querySelector(".brand-session");
 const brandImage = document.querySelector(".brand-session__image");
 
@@ -162,14 +405,14 @@ const modeAssets = {
   creative: { icon: "assets/ui/brain-creative.svg", indicator: "assets/ui/indicator-creative.svg" },
 };
 
-const selectMode = (mode) => {
-  const assets = modeAssets[mode];
-  if (!modeControl || !assets || !modeIcon || !modeIndicator) return;
+let modeHandoffTimer = 0;
+let modeTransitionTimer = 0;
 
-  if (cursorModeBubble) cursorModeBubble.hidden = true;
+const applyMode = (mode, assets) => {
   document.documentElement.dataset.mode = mode;
   modeControl.dataset.mode = mode;
   modeControl.dataset.indicatorMode = mode;
+  aiseeHeroBackground?.setActive(mode === "neutral");
   modeIcon.src = assets.icon;
   modeIndicator.src = assets.indicator;
   showFrame(mode === "neutral" ? characterSets.factual.neutral : characterSets[mode].neutral);
@@ -182,6 +425,30 @@ const selectMode = (mode) => {
   brandSession?.dispatchEvent(new CustomEvent("characterhoverchange", {
     detail: { hovered: mode !== "neutral" },
   }));
+};
+
+const selectMode = (mode) => {
+  const assets = modeAssets[mode];
+  if (!modeControl || !assets || !modeIcon || !modeIndicator) return;
+
+  window.clearTimeout(modeHandoffTimer);
+  window.clearTimeout(modeTransitionTimer);
+  modeHandoffTimer = 0;
+  modeTransitionTimer = 0;
+  if (cursorModeBubble) cursorModeBubble.hidden = true;
+
+  if (!hero || document.documentElement.dataset.mode === mode || reducedMotionPreference.matches) {
+    hero?.classList.remove("is-mode-fading");
+    applyMode(mode, assets);
+    return;
+  }
+
+  hero.classList.add("is-mode-fading");
+  modeTransitionTimer = window.setTimeout(() => {
+    modeTransitionTimer = 0;
+    applyMode(mode, assets);
+    hero.classList.remove("is-mode-fading");
+  }, 540);
 };
 
 modeButtons.forEach((button) => {
@@ -245,11 +512,13 @@ if (hero && heroCharacter && supportsMouse) {
     const verticalOffset = (event.clientY - bounds.top) / bounds.height - 0.5;
     heroCharacter.style.translate = `${horizontalOffset * 28}px ${verticalOffset * 20}px`;
     if (heroCopy) heroCopy.style.translate = `${horizontalOffset * -12}px ${verticalOffset * -8}px`;
+    aiseeHeroBackground?.setParallax(horizontalOffset * -12);
   });
 
   hero.addEventListener("pointerleave", () => {
     heroCharacter.style.translate = "0px 0px";
     if (heroCopy) heroCopy.style.translate = "0px 0px";
+    aiseeHeroBackground?.setParallax(0);
   });
 }
 
@@ -292,8 +561,13 @@ if (hero && cursorModeBubble && supportsMouse && !reducedMotionPreference.matche
   hero.addEventListener("click", (event) => {
     if (modeControl?.dataset.mode !== "neutral" || event.detail === 0) return;
     if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea, [role='button']")) return;
+    if (modeHandoffTimer || modeTransitionTimer) return;
 
-    selectMode(event.clientX < window.innerWidth / 2 ? "factual" : "creative");
+    const nextMode = event.clientX < window.innerWidth / 2 ? "factual" : "creative";
+    modeHandoffTimer = window.setTimeout(() => {
+      modeHandoffTimer = 0;
+      selectMode(nextMode);
+    }, 620);
   });
 }
 
