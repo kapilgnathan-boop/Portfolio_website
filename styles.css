@@ -1183,6 +1183,7 @@ footer[id] {
   display: grid;
   width: min(1000px, calc(100% - 48px));
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 28px 20px;
   margin: 32px auto;
 }
@@ -1228,6 +1229,7 @@ footer[id] {
 .flagship-artwork-grid .flagship-carousel {
   width: 100%;
   margin: 0;
+  min-width: 0;
 }
 
 .flagship-carousel__viewport {

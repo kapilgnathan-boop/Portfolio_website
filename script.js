@@ -956,7 +956,7 @@ if (projectPage) {
         const image = document.createElement("img");
         image.className = "flagship-carousel__image";
         image.src = slide.src;
-        image.alt = slide.title;
+        image.alt = slide.alt ?? slide.title;
         image.loading = index === 0 ? "eager" : "lazy";
         image.decoding = "async";
 
@@ -1081,6 +1081,45 @@ if (projectPage) {
     gallery.className = "flagship-artwork-grid";
     assets.forEach((asset) => gallery.append(createAssetPlaceholder(asset)));
     parent.append(gallery);
+
+    const syncCarouselRowHeights = () => {
+      window.requestAnimationFrame(() => {
+        const rows = new Map();
+        gallery.querySelectorAll(".flagship-carousel").forEach((carousel) => {
+          const rowTop = Math.round(carousel.getBoundingClientRect().top);
+          const row = rows.get(rowTop) ?? [];
+          row.push(carousel);
+          rows.set(rowTop, row);
+        });
+
+        rows.forEach((carousels) => {
+          let maxCopyHeight = 92;
+          carousels.forEach((carousel) => {
+            carousel.querySelectorAll(".flagship-carousel__slide").forEach((slide) => {
+              const wasHidden = slide.hidden;
+              slide.hidden = false;
+              const copy = slide.querySelector(".flagship-carousel__copy");
+              if (copy) {
+                copy.style.height = "auto";
+                copy.style.overflow = "visible";
+                maxCopyHeight = Math.max(maxCopyHeight, copy.scrollHeight);
+              }
+              slide.hidden = wasHidden;
+            });
+          });
+
+          carousels.forEach((carousel) => {
+            carousel.querySelectorAll(".flagship-carousel__copy").forEach((copy) => {
+              copy.style.height = `${maxCopyHeight}px`;
+              copy.style.overflow = "hidden";
+            });
+          });
+        });
+      });
+    };
+
+    syncCarouselRowHeights();
+    window.addEventListener("resize", syncCarouselRowHeights);
   };
 
   const createAccessibleTable = ({ caption, label, columns, rows }) => {
